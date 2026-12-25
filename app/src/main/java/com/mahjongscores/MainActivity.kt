@@ -20,6 +20,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { App(model) }
     }
+    override fun onStart() {
+        super.onStart()
+        Updates.opened(applicationContext)
+    }
 }
 
 @Composable

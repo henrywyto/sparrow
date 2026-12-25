@@ -66,6 +66,10 @@ fun HomeScreen(m: AppModel, look: Look) {
 }
 
 private fun LazyListScope.games(m: AppModel, t: Tr) {
+    when (Updates.state) {
+        is UpdateState.Found, is UpdateState.Installing, is UpdateState.InstallFailed -> item(key = "update") { Card { UpdateStatus() } }
+        else -> {}
+    }
     if (m.data.games.isEmpty()) item {
         Card {
             Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -159,6 +163,56 @@ private fun LazyListScope.settings(m: AppModel, t: Tr, look: Look) {
         }
     }
     item { BackupCard(m) }
+    item { UpdateCard() }
+}
+
+/** The new version and a button to install it. */
+@Composable
+private fun UpdateStatus() {
+    val t = LocalTr.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    when (val s = Updates.state) {
+        is UpdateState.Found -> {
+            Label(t("Sparrow ${s.release.version} is available", "麻雀計分 ${s.release.version} 可供更新"))
+            Note(t("Your games are kept. The app closes while it updates.", "牌局紀錄會保留，更新時程式會關閉。"))
+            Big(t("Update", "更新")) { Updates.install(ctx.applicationContext, s.release) }
+        }
+        is UpdateState.Installing -> {
+            Label(t("Updating to ${s.release.version}", "正在更新至 ${s.release.version}"))
+            Note(if (s.percent < 100) t("Downloading, ${s.percent}%", "正在下載，${s.percent}%") else t("Installing", "正在安裝"))
+        }
+        is UpdateState.InstallFailed -> {
+            Label(t("Couldn't update to ${s.release.version}", "未能更新至 ${s.release.version}"))
+            Note(t("Check your connection and try again, or download it from the website.", "請檢查網絡後再試，或到網站下載。"))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Quiet(t("Try again", "再試"), Modifier.weight(1f)) { Updates.install(ctx.applicationContext, s.release) }
+                Quiet(t("Open website", "開啟網站"), Modifier.weight(1f)) {
+                    runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(RELEASES))) }
+                }
+            }
+        }
+        else -> {}
+    }
+}
+
+@Composable
+private fun UpdateCard() {
+    val t = LocalTr.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    var auto by remember { mutableStateOf(Updates.auto(ctx)) }
+    val s = Updates.state
+    Card(t("Updates", "更新")) {
+        Note(t("Version ", "版本 ") + remember { Updates.version(ctx) })
+        SwitchRow(t("Update automatically", "自動更新"), auto) { auto = it; Updates.setAuto(ctx, it) }
+        Note(t("Looks for a new version on GitHub once a day. Nothing about you or your games is sent.", "每日到 GitHub 檢查新版本一次，不會傳送你的個人或牌局資料。"))
+        when (s) {
+            UpdateState.Latest -> Note(t("You have the latest version.", "已是最新版本。"))
+            UpdateState.CheckFailed -> Note(t("Couldn't check for updates. Try again when you're online.", "未能檢查更新，請連接網絡後再試。"))
+            else -> {}
+        }
+        if (s is UpdateState.Found || s is UpdateState.Installing || s is UpdateState.InstallFailed) UpdateStatus()
+        else Quiet(if (s == UpdateState.Checking) t("Checking", "正在檢查") else t("Check for updates", "檢查更新"), Modifier.fillMaxWidth(), s != UpdateState.Checking) { Updates.check(ctx) }
+    }
 }
 
 @Composable

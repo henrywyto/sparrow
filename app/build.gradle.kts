@@ -14,8 +14,8 @@ android {
         applicationId = "com.mahjongscores"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.1.0"
+        versionCode = 7
+        versionName = "1.2.0"
     }
     // The release key is private and not in the repository. See "Signing" in the README.
     val key = Properties().apply { rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }

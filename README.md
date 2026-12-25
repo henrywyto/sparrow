@@ -15,6 +15,9 @@ A mahjong score keeper that works offline, with no account and no tracking.
 - Join a game partway through, and change the stakes or edit any hand at any time
 - Win/loss graphs, player statistics, and results shared as a picture or exported as a PDF
 
+The Android app looks for a new version on GitHub once a day and offers to install it. From Android 12, once you've
+updated that way, later versions install by themselves on Wi-Fi while the phone is idle. Turn this off in **Settings > Updates**.
+
 Sparrow only keeps score. It doesn't handle payments.
 
 ## Install the web app
