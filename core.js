@@ -7,8 +7,17 @@ const P4 = [0, 1, 2, 3];
 const sum = a => a.reduce((x, y) => x + y, 0);
 
 /* ---------- money ---------- */
-export const CURRENCIES = [{ code: 'HKD', symbol: 'HK$' }, { code: 'GBP', symbol: '£' }];
-export const symbol = code => (CURRENCIES.find(c => c.code === code) || CURRENCIES[0]).symbol;
+// To add a currency: a line here, and its name in app.js. Amounts are in hundredths, even for currencies that only use whole units.
+// stakes and stake: Hong Kong rules. per1000: Riichi, worth of 1,000 points. perPoint: Chinese Official.
+export const CURRENCIES = [
+  { code: 'HKD', symbol: 'HK$', stakes: [25, 50, 100], stake: 50, roundings: [10, 50, 100], roundTo: 10, twBase: 3000, twTai: 1000, per1000: 500, perPoint: 100 },
+  { code: 'CNY', symbol: 'CN¥', stakes: [25, 50, 100], stake: 50, roundings: [10, 50, 100], roundTo: 10, twBase: 3000, twTai: 1000, per1000: 500, perPoint: 100 },
+  { code: 'TWD', symbol: 'NT$', stakes: [100, 200, 500], stake: 200, roundings: [100, 500, 1000], roundTo: 100, twBase: 10000, twTai: 2000, per1000: 2000, perPoint: 500 },
+  { code: 'JPY', symbol: 'JP¥', stakes: [500, 1000, 2000], stake: 1000, roundings: [100, 1000, 5000, 10000], roundTo: 1000, twBase: 60000, twTai: 20000, per1000: 10000, perPoint: 2000 },
+  { code: 'GBP', symbol: '£', stakes: [5, 10, 25], stake: 5, roundings: [1, 10, 50, 100], roundTo: 1, twBase: 300, twTai: 100, per1000: 50, perPoint: 10 },
+];
+const currency = code => CURRENCIES.find(c => c.code === code) || CURRENCIES[0];
+export const symbol = code => currency(code).symbol;
 const group = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 export function money(cents, code = 'HKD', sign = false, short = false) {
   const abs = Math.abs(cents), s = symbol(code);
@@ -22,17 +31,16 @@ export function hkTable(chicken, half) {
   for (let f = 0; f <= 13; f++) { out.push(v); v = f < 4 || !half ? v * 2 : f % 2 === 0 ? v * 3 / 2 : v * 4 / 3; if (!Number.isInteger(v)) v = Math.floor(v); }
   return out;
 }
-export const hkStakes = code => code === 'GBP' ? [5, 10, 25] : [25, 50, 100];
-export const roundings = code => code === 'GBP' ? [1, 10, 50, 100] : [10, 50, 100];
+export const hkStakes = code => currency(code).stakes;
+export const roundings = code => currency(code).roundings;
 const base = () => ({
   set: 'HK', currency: 'HKD', minFaan: 3, limitFaan: 10, table: hkTable(50, true), splitThree: true, roundTo: 10,
   twBase: 3000, twTai: 1000, dealerTai: true, stayOnDraw: true, start: 25000, ret: 30000, umaHigh: 20, umaLow: 10, rate: 500,
 });
 const plain = set => set === 'MCR' ? { ...base(), set, rate: 100, stayOnDraw: false } : { ...base(), set };
 export function withStakesFor(r, code) {
-  if (code === 'GBP') return { ...r, currency: code, table: hkTable(5, true), roundTo: 1, twBase: 300, twTai: 100, rate: r.set === 'MCR' ? 10 : 50 };
-  const d = plain(r.set);
-  return { ...r, currency: code, table: d.table, roundTo: d.roundTo, twBase: d.twBase, twTai: d.twTai, rate: d.rate };
+  const x = currency(code);
+  return { ...r, currency: code, table: hkTable(x.stake, true), roundTo: x.roundTo, twBase: x.twBase, twTai: x.twTai, rate: r.set === 'MCR' ? x.perPoint : x.per1000 };
 }
 export const defaultRules = (set, code = 'HKD') => withStakesFor(plain(set), code);
 export const relabelled = (r, code) => ({ ...r, currency: code, roundTo: roundings(code).includes(r.roundTo) ? r.roundTo : roundings(code)[0] });
@@ -200,8 +208,11 @@ export function ticks(lo, hi) {
   return out;
 }
 
+/** A language tag as EN, HANT or HANS. Hong Kong, Macau and Taiwan read Traditional Chinese unless the script says otherwise. */
+export const langOf = tag => !/^zh\b/i.test(tag) ? 'EN' : /-hant\b/i.test(tag) || !/-hans\b/i.test(tag) && /-(hk|mo|tw)\b/i.test(tag) ? 'HANT' : 'HANS';
+
 /* ---------- saved data and backups (the same file as the Android app) ---------- */
-export const emptyData = () => ({ games: [], look: null, chinese: null, currency: 'HKD', lastRules: {} });
+export const emptyData = () => ({ games: [], look: null, chinese: null, simplified: false, currency: 'HKD', lastRules: {} });
 const bad = () => { throw new Error('not a backup'); };
 const int = (v, d) => v === undefined ? d ?? bad() : Number.isSafeInteger(v) ? v : bad();
 const flag = (v, d) => v === undefined ? d : typeof v === 'boolean' ? v : bad();
@@ -234,7 +245,7 @@ function cleanGame(g) {
 export function readBackup(text) {
   const d = JSON.parse(text); if (!d || typeof d !== 'object' || Array.isArray(d) || !Array.isArray(d.games)) bad();
   const out = { ...emptyData(), games: d.games.map(cleanGame) };
-  if (['LIGHT', 'DARK', 'GLASS'].includes(d.look)) out.look = d.look; if (typeof d.chinese === 'boolean') out.chinese = d.chinese;
+  if (['LIGHT', 'DARK', 'GLASS'].includes(d.look)) out.look = d.look; if (typeof d.chinese === 'boolean') out.chinese = d.chinese; if (typeof d.simplified === 'boolean') out.simplified = d.simplified;
   if (CURRENCIES.some(c => c.code === d.currency)) out.currency = d.currency;
   for (const s of SETS) if (d.lastRules?.[s]) out.lastRules[s] = cleanRules(d.lastRules[s]);
   return out;
