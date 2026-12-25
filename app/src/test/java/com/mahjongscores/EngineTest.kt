@@ -210,6 +210,33 @@ class EngineTest {
         assertEquals(mapOf("HKD" to 1600L, "GBP" to 160L), net)
     }
 
+    @Test fun everyCurrency() {
+        for (c in currencies) {
+            assertTrue(c.code, c.stake in c.stakes && c.roundTo in c.roundings)
+            for (s in RuleSet.entries) assertEquals(c.code, Rules.default(s, c.code).currency)
+            assertEquals(hk, hk.withStakesFor(c.code).withStakesFor("HKD"))
+        }
+        // Yen and New Taiwan dollars come out in whole units
+        for (c in listOf("JPY", "TWD")) for (half in listOf(true, false)) for (k in hkStakes(c)) assertTrue(hkTable(k, half).all { it % 100 == 0L })
+        assertEquals("JP¥320", money(Rules.default(RuleSet.HK, "JPY").table[3], "JPY")); assertEquals("+¥320", money(32000, "JPY", true, true))
+        assertEquals("NT$64", money(Rules.default(RuleSet.HK, "TWD").table[3], "TWD")); assertEquals("CN¥16", money(Rules.default(RuleSet.HK, "CNY").table[3], "CNY"))
+    }
+
+    @Test fun languages() {
+        fun of(tag: String) = langOf(java.util.Locale.forLanguageTag(tag))
+        for (x in listOf("zh", "zh-CN", "zh-SG", "zh-Hans-CN", "zh-Hans-HK")) assertEquals(x, Lang.HANS, of(x))
+        for (x in listOf("zh-HK", "zh-TW", "zh-MO", "zh-Hant", "zh-Hant-CN", "zh-Hant-TW")) assertEquals(x, Lang.HANT, of(x))
+        assertEquals(Lang.EN, of("en-GB")); assertEquals(Lang.EN, of("ja-JP")); assertNull(AppData().lang)
+        // Saved before Simplified Chinese was added
+        assertEquals(Lang.HANT, readBackup("""{"games":[],"chinese":true}""").lang)
+    }
+
+    @Test fun everyPatternHasBothScripts() = RuleSet.entries.forEach { s ->
+        val traditional = "門風無槓開撈對連環羅漢獨聽魚斷發嶺氣貫寶燈綠龍雙釣張齊組節絕歸順國么"
+        patternsFor(s).forEach { p -> assertTrue(p.cn, p.cn.none { it in traditional }) }
+        assertEquals(patternsFor(s).size, patternsFor(s).map { it.cn }.toSet().size)
+    }
+
     @Test fun moneyText() {
         assertEquals("+HK$1,234.50", money(123450, sign = true)); assertEquals("\u2212$5", money(-500, short = true))
     }

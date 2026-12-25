@@ -31,27 +31,27 @@ fun TableScreen(m: AppModel, g: Game) {
     val win = { who: Int -> m.open(Record(g.id, null, Hand(HandType.WIN, listOf(Win(who))), false)) }
 
     if (undo && g.hands.isNotEmpty()) Confirm(
-        t("Undo the last hand?", "取消上一鋪？"), t.describe(g, g.hands.last(), s.steps.last().values),
-        t("Undo", "取消此鋪"), { m.removeHand(g.id, g.hands.lastIndex); undo = false }, { undo = false },
+        t("Undo the last hand?", "取消上一鋪？", "撤销上一把？"), t.describe(g, g.hands.last(), s.steps.last().values),
+        t("Undo", "取消此鋪", "撤销"), { m.removeHand(g.id, g.hands.lastIndex); undo = false }, { undo = false },
     )
 
     Page(t.title(g), m::back, action = {
-        Quiet(t("Edit game", "修改牌局"), Modifier.widthIn(min = 76.dp)) { m.open(EditGame(g.id, g)) }
+        Quiet(t("Edit game", "修改牌局", "修改牌局"), Modifier.widthIn(min = 76.dp)) { m.open(EditGame(g.id, g)) }
     }, bar = {
         if (g.ended) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Quiet(t("Reopen game", "繼續牌局"), Modifier.weight(1f)) { m.setEnded(g.id, false) }
-            Quiet(t("Result", "結果"), Modifier.weight(1f)) { m.open(Settle(g.id)) }
+            Quiet(t("Reopen game", "繼續牌局", "继续牌局"), Modifier.weight(1f)) { m.setEnded(g.id, false) }
+            Quiet(t("Result", "結果", "结果"), Modifier.weight(1f)) { m.open(Settle(g.id)) }
         } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Quiet(t("Draw", "流局"), Modifier.weight(1f)) {
+            Quiet(t("Draw", "流局", "流局"), Modifier.weight(1f)) {
                 if (r.set == RuleSet.RIICHI) m.open(Record(g.id, null, Hand(HandType.DRAW), true))
                 else m.put(g.id, null, Hand(HandType.DRAW))
             }
-            Quiet(t("Penalty", "詐糊"), Modifier.weight(1.1f)) {
+            Quiet(t("Penalty", "詐糊", "诈胡"), Modifier.weight(1.1f)) {
                 val each = when (r.set) { RuleSet.HK -> hkSelfDrawShare(r, r.limitFaan); RuleSet.TW -> r.twBase + r.twTai * 5; RuleSet.RIICHI -> 4000; RuleSet.MCR -> 10 }
                 m.open(Record(g.id, null, Hand(HandType.PENALTY, penaltyEach = each), true))
             }
-            Quiet(t("Undo", "還原"), Modifier.weight(1f), g.hands.isNotEmpty()) { undo = true }
-            Quiet(t("Settle", "找數"), Modifier.weight(1f), g.hands.isNotEmpty() || g.opening != null, p.accent) { m.open(Settle(g.id)) }
+            Quiet(t("Undo", "還原", "撤销"), Modifier.weight(1f), g.hands.isNotEmpty()) { undo = true }
+            Quiet(t("Settle", "找數", "结算"), Modifier.weight(1f), g.hands.isNotEmpty() || g.opening != null, p.accent) { m.open(Settle(g.id)) }
         }
     }) {
         item {
@@ -70,7 +70,7 @@ fun TableScreen(m: AppModel, g: Game) {
                         Tile(winds[s.wind], 50.dp, tileRed)
                         Text(t.round(r.set, s.wind, s.dealer), Modifier.padding(top = 8.dp), textAlign = TextAlign.Center, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
                         t.streak(r.set, s.streak)?.let { Text(it, fontSize = 13.sp, textAlign = TextAlign.Center, color = p.soft) }
-                        if (s.pot > 0) Text(t("Sticks ", "供託 ") + points(s.pot.toLong()), fontSize = 13.sp, color = p.soft, textAlign = TextAlign.Center)
+                        if (s.pot > 0) Text(t("Sticks ", "供託 ", "供托 ") + points(s.pot.toLong()), fontSize = 13.sp, color = p.soft, textAlign = TextAlign.Center)
                     }
                     seat(1)
                 }
@@ -82,14 +82,14 @@ fun TableScreen(m: AppModel, g: Game) {
             Column(Modifier.wide(), Arrangement.spacedBy(4.dp)) {
                 Note(t.under(g))
             Note(when {
-                g.ended -> t("This game is finished.", "牌局已完。")
-                full -> t("That's a full game. Settle up, or tap a winner to keep playing.", "已打完一場。可以找數，或按贏家繼續。")
-                else -> t("Tap the winner to record a hand.", "誰食糊就按誰。")
+                g.ended -> t("This game is finished.", "牌局已完。", "牌局已结束。")
+                full -> t("That's a full game. Settle up, or tap a winner to keep playing.", "已打完一場。可以找數，或按贏家繼續。", "已打完一场。可以结算，或点赢家继续。")
+                else -> t("Tap the winner to record a hand.", "誰食糊就按誰。", "谁胡牌就点谁。")
             })
             }
         }
         if (g.hands.isNotEmpty()) item {
-            Quiet(if (graph) t("Hide graph", "隱藏走勢圖") else t("Show win/loss graph", "顯示輸贏走勢圖"), Modifier.wide()) { graph = !graph }
+            Quiet(if (graph) t("Hide graph", "隱藏走勢圖", "隐藏走势图") else t("Show win/loss graph", "顯示輸贏走勢圖", "显示输赢走势图"), Modifier.wide()) { graph = !graph }
         }
         if (graph && g.hands.isNotEmpty()) item { GameGraph(g) }
         itemsIndexed(g.hands.asReversed()) { back, h ->
@@ -97,12 +97,12 @@ fun TableScreen(m: AppModel, g: Game) {
             val step = s.steps[i]
             Column(
                 Modifier.wide().panel(RoundedCornerShape(16.dp), lite = true)
-                    .clickable(!g.ended, onClickLabel = t("Edit hand", "修改")) { m.open(Record(g.id, i, h, true)) }.padding(12.dp),
+                    .clickable(!g.ended, onClickLabel = t("Edit hand", "修改", "修改")) { m.open(Record(g.id, i, h, true)) }.padding(12.dp),
                 Arrangement.spacedBy(6.dp),
             ) {
                 Row {
                     Text(t.describe(g, h, step.values), Modifier.weight(1f).padding(end = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp)
-                    Note(t("${windsEn[step.wind]} ${step.dealer + 1}", "${winds[step.wind]}${step.dealer + 1}"))
+                    Note(t("${windsEn[step.wind]} ${step.dealer + 1}", "${winds[step.wind]}${step.dealer + 1}", "${windsCn[step.wind]}${step.dealer + 1}"))
                 }
                 if (step.deltas.any { it != 0L }) Deltas(g, step.deltas)
             }
@@ -121,9 +121,9 @@ private fun OpeningRow(m: AppModel, g: Game) {
         Arrangement.spacedBy(6.dp),
     ) {
         Row {
-            Text(if (o == null) t("Joined late? Add scores so far", "中途加入？輸入目前分數") else t("Scores before using the app", "使用程式前的分數"),
+            Text(if (o == null) t("Joined late? Add scores so far", "中途加入？輸入目前分數", "中途加入？输入目前分数") else t("Scores before using the app", "使用程式前的分數", "使用本应用前的分数"),
                 Modifier.weight(1f).padding(end = 8.dp), fontSize = 15.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp)
-            if (o != null) Note(t("${windsEn[o.turn / 4 % 4]} ${o.turn % 4 + 1}", "${winds[o.turn / 4 % 4]}${o.turn % 4 + 1}"))
+            if (o != null) Note(t("${windsEn[o.turn / 4 % 4]} ${o.turn % 4 + 1}", "${winds[o.turn / 4 % 4]}${o.turn % 4 + 1}", "${windsCn[o.turn / 4 % 4]}${o.turn % 4 + 1}"))
         }
         if (o != null) Deltas(g, o.scores, signed = g.rules.set != RuleSet.RIICHI)
     }
@@ -142,13 +142,13 @@ private fun RowScope.Seat(name: String, wind: String, dealer: Boolean, score: St
     val p = LocalPalette.current
     val t = LocalTr.current
     Column(
-        Modifier.weight(1f).panel().clickable(enabled, t("Record a win", "記錄食糊"), Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
+        Modifier.weight(1f).panel().clickable(enabled, t("Record a win", "記錄食糊", "记录胡牌"), Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 10.dp),
         Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(wind, fontFamily = TileFont, fontSize = 20.sp, color = if (dealer) p.down else p.soft)
             if (dealer) Text(
-                t("Dealer", "莊"), Modifier.clip(RoundedCornerShape(6.dp)).background(tileRed).padding(horizontal = 6.dp, vertical = 1.dp),
+                t("Dealer", "莊", "庄"), Modifier.clip(RoundedCornerShape(6.dp)).background(tileRed).padding(horizontal = 6.dp, vertical = 1.dp),
                 color = androidx.compose.ui.graphics.Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             )
         }

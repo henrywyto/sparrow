@@ -69,22 +69,22 @@ private fun Sheet.result(ctx: Context, g: Game, t: Tr, parts: Parts) {
     box(M, 56f, M + 116, 206f, 20f, 0xFF1F8A66.toInt()); box(M, 56f, M + 116, 194f, 20f, 0xFFFBFBF4.toInt())
     text(ruleTile(r.set), M + 14, 157f, 88f, 0xFFC5202E.toInt(), font = ResourcesCompat.getFont(ctx, R.font.tile))
     text(t.title(g), M + 150, 118f, 56f, Color.WHITE, true, max = W - 2 * M - 150)
-    text(t.under(g) + t(", ${g.hands.size} hands", "，共${g.hands.size}鋪"), M + 150, 178f, 36f, 0xFFCFE6DC.toInt(), max = W - 2 * M - 150)
+    text(t.under(g) + t(", ${g.hands.size} hands", "，共${g.hands.size}鋪", "，共${g.hands.size}把"), M + 150, 178f, 36f, 0xFFCFE6DC.toInt(), max = W - 2 * M - 150)
     y = 310f
 
     ranking(net).forEachIndexed { i, p ->
         text("${i + 1}", M, y + 50, 44f, SOFT)
         text(g.players[p], M + 64, y + 50, 48f, INK, true, max = 470f)
-        if (pointed) text(t("${points(s.scores[p])} points", "${points(s.scores[p])}分"), M + 64, y + 90, 30f, SOFT)
+        if (pointed) text(t("${points(s.scores[p])} points", "${points(s.scores[p])}分", "${points(s.scores[p])}分"), M + 64, y + 90, 30f, SOFT)
         text(money(net[p], r.currency, true), W - M, y + 50, 50f, tone(net[p]), true, true)
         y += if (pointed) 112 else 86
     }
     y += 14; line(y); y += 34
-    heading(t("Who pays whom", "誰找數給誰"))
+    heading(t("Who pays whom", "誰找數給誰", "谁付给谁"))
     val pays = settle(net)
-    if (pays.isEmpty()) { text(t("Everyone is even", "打和"), M, y + 34, 40f, INK); y += 64 }
+    if (pays.isEmpty()) { text(t("Everyone is even", "打和", "打平"), M, y + 34, 40f, INK); y += 64 }
     pays.forEach {
-        text(t("${g.players[it.from]} pays ${g.players[it.to]}", "${g.players[it.from]} 付給 ${g.players[it.to]}"), M, y + 34, 40f, INK, max = 640f)
+        text(t("${g.players[it.from]} pays ${g.players[it.to]}", "${g.players[it.from]} 付給 ${g.players[it.to]}", "${g.players[it.from]} 付给 ${g.players[it.to]}"), M, y + 34, 40f, INK, max = 640f)
         text(money(it.amount, r.currency), W - M, y + 34, 42f, INK, true, true)
         y += 64
     }
@@ -96,7 +96,7 @@ private fun Sheet.result(ctx: Context, g: Game, t: Tr, parts: Parts) {
         val h = if (space >= 300f) minOf(560f, space) else 560f
         room(h + 230)
         y += 20; line(y); y += 34
-        heading(t("Net win or loss after each hand", "每鋪後的輸贏"))
+        heading(t("Net win or loss after each hand", "每鋪後的輸贏", "每把后的输赢"))
         c.save(); c.translate(M, y)
         drawGraph(c, W - 2 * M, h, 2.5f, d, GraphInk(INK, SOFT, RULE, Color.WHITE, false), { native(r, it, false) })
         c.restore(); y += h + 16
@@ -128,12 +128,12 @@ private fun Sheet.result(ctx: Context, g: Game, t: Tr, parts: Parts) {
         }
         room(320f)
         y += 20; line(y); y += 34
-        heading(t("Round breakdown", "各鋪詳情"))
+        heading(t("Round breakdown", "各鋪詳情", "每把详情"))
         names()
-        g.opening?.let { row(t.short(it.turn / 4 % 4, it.turn % 4), t("Scores before using the app", "使用程式前的分數"), it.scores, r.set != RuleSet.RIICHI) }
+        g.opening?.let { row(t.short(it.turn / 4 % 4, it.turn % 4), t("Scores before using the app", "使用程式前的分數", "使用本应用前的分数"), it.scores, r.set != RuleSet.RIICHI) }
         g.hands.forEachIndexed { i, h -> val st = s.steps[i]; row(t.short(st.wind, st.dealer), t.describe(g, h, st.values), st.deltas) }
         room(70f); line(y); y += 16
-        row("", if (r.set == RuleSet.RIICHI) t("Final points", "最終點數") else t("Total", "合計"), s.scores, r.set != RuleSet.RIICHI, true)
+        row("", if (r.set == RuleSet.RIICHI) t("Final points", "最終點數", "最终点数") else t("Total", "合計", "合计"), s.scores, r.set != RuleSet.RIICHI, true)
     }
     y += M - 20
 }
@@ -179,5 +179,5 @@ fun shareResult(ctx: Context, g: Game, t: Tr, parts: Parts) {
     val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
     val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(null, uri)
-    ctx.startActivity(Intent.createChooser(send, t("Share result", "分享結果")))
+    ctx.startActivity(Intent.createChooser(send, t("Share result", "分享結果", "分享结果")))
 }

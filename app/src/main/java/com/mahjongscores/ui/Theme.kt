@@ -34,16 +34,18 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
 import com.mahjongscores.R
+import com.mahjongscores.core.Lang
 import com.mahjongscores.core.Look
 
 val TileFont = FontFamily(Font(R.font.tile))
 
-/** Both languages sit side by side at every use, so neither can fall behind. */
-class Tr(val zh: Boolean) {
-    operator fun invoke(en: String, zh: String) = if (this.zh) zh else en
+/** English, Traditional and Simplified Chinese sit side by side at every use, so none can fall behind. */
+class Tr(val lang: Lang) {
+    val zh get() = lang != Lang.EN
+    operator fun invoke(en: String, zh: String, cn: String) = when (lang) { Lang.EN -> en; Lang.HANT -> zh; Lang.HANS -> cn }
 }
 
-val LocalTr = staticCompositionLocalOf { Tr(false) }
+val LocalTr = staticCompositionLocalOf { Tr(Lang.EN) }
 
 class Palette(
     val bg: Color, val surface: Color, val field: Color, val ink: Color, val soft: Color, val line: Color,
@@ -73,7 +75,7 @@ val LocalWall = staticCompositionLocalOf<LayerBackdrop?> { null }
 val LocalPage = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
-fun MahjongTheme(look: Look, zh: Boolean, content: @Composable () -> Unit) {
+fun MahjongTheme(look: Look, lang: Lang, content: @Composable () -> Unit) {
     val p = when (look) { Look.LIGHT -> lightPalette; Look.DARK -> darkPalette; Look.GLASS -> glassPalette }
     val base = if (p.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
@@ -93,7 +95,7 @@ fun MahjongTheme(look: Look, zh: Boolean, content: @Composable () -> Unit) {
     }
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
-            LocalPalette provides p, LocalLook provides look, LocalTr provides Tr(zh),
+            LocalPalette provides p, LocalLook provides look, LocalTr provides Tr(lang),
             LocalContentColor provides p.ink, content = content,
         )
     }

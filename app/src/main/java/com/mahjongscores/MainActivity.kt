@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalConfiguration
 import com.mahjongscores.core.Look
+import com.mahjongscores.core.langOf
 import com.mahjongscores.ui.*
 
 class MainActivity : ComponentActivity() {
@@ -29,8 +30,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App(m: AppModel) {
     val look = m.data.look ?: if (isSystemInDarkTheme()) Look.DARK else Look.LIGHT
-    val zh = m.data.chinese ?: (LocalConfiguration.current.locales[0].language == "zh")
-    MahjongTheme(look, zh) {
+    val lang = m.data.lang ?: langOf(LocalConfiguration.current.locales[0])
+    MahjongTheme(look, lang) {
         BackHandler(m.canGoBack) { m.back() }
         val s = m.screen
         key(s) {

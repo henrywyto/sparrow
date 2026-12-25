@@ -8,9 +8,9 @@ A mahjong score keeper that works offline, with no account and no tracking.
 ![Sparrow in light, dark and Liquid Glass](docs/screenshots.png)
 
 - **Four rule sets:** Hong Kong, Taiwanese, Japanese Riichi and Chinese Official
-- **Two languages:** English and Traditional Chinese
+- **Three languages:** English, Traditional Chinese and Simplified Chinese
 - **Three looks:** light, dark and Liquid Glass
-- **Money** in Hong Kong dollars or pounds, with who pays whom at the end
+- **Money** in Hong Kong dollars, Chinese yuan, New Taiwan dollars, Japanese yen or pounds, with who pays whom at the end
 - Tick hand patterns or type the total; dealer, rounds and repeats are tracked for you
 - Join a game partway through, and change the stakes or edit any hand at any time
 - Win/loss graphs, player statistics, and results shared as a picture or exported as a PDF
@@ -34,11 +34,11 @@ Open the folder in Android Studio, or run `./gradlew assembleRelease` with the A
 Tests need Java 21: `./gradlew testDebugUnitTest`. Screenshots go to `build/shots`.
 
 - `core/` scoring rules, patterns, settlement and running totals (no Android code)
-- `ui/` screens, themes and both languages, side by side as `t("English", "中文")`
+- `ui/` screens, themes and all three languages, side by side as `t("English", "繁體中文", "简体中文")`
 - `EngineTest` checks the scoring; `AppTest` plays through the app
 
-To add a currency, extend `currencies`, `hkStakes`, `roundings` and `withStakesFor` in `core/Models.kt`,
-and its name in `ui/Words.kt`, then do the same in `web/core.js` and `web/app.js`.
+To add a currency, add a line to `currencies` in `core/Models.kt` and its name in `ui/Words.kt`,
+then do the same in `web/core.js` and `web/app.js`.
 
 ### Signing
 

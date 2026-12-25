@@ -88,7 +88,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun setLook(l: Look) = save(data.copy(look = l))
     fun setCurrency(code: String) = save(data.copy(currency = code))
-    fun setChinese(on: Boolean) = save(data.copy(chinese = on))
+    fun setLang(l: Lang) = save(data.copy(chinese = l != Lang.EN, simplified = l == Lang.HANS))
 
     fun game(id: Long) = data.games.firstOrNull { it.id == id }
     fun rulesFor(set: RuleSet, currency: String = data.currency) =

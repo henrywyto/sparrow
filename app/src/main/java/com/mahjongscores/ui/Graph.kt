@@ -113,7 +113,7 @@ fun GraphCard(title: String, d: Track, money: (Long) -> String, axis: (Long) -> 
         ) {
             drawIntoCanvas { area = drawGraph(it.nativeCanvas, size.width, size.height, u, d, ink, axis, pick) }
         }
-        Note(heading(pick ?: last) + if (pick == null && last > 0) t(". Tap or drag the graph to look back.", "。點按或拖動圖表可查看之前。") else "")
+        Note(heading(pick ?: last) + if (pick == null && last > 0) t(". Tap or drag the graph to look back.", "。點按或拖動圖表可查看之前。", "。点按或拖动图表可查看之前。") else "")
         for (row in d.names.indices.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             for (n in row) Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(Color(slotColour(d.slots[n], p.dark))))
@@ -130,10 +130,10 @@ fun GraphCard(title: String, d: Track, money: (Long) -> String, axis: (Long) -> 
 fun GameGraph(g: com.mahjongscores.core.Game) {
     val t = LocalTr.current
     val d = remember(g) { com.mahjongscores.core.trackGame(g) { "$it" } }
-    GraphCard(t("Net win or loss", "輸贏走勢"), d, { native(g.rules, it) }, { native(g.rules, it, false) }, t.graphNote(g)) {
-        if (it == 0) (if (g.opening != null) t("Scores before using the app", "使用程式前的分數") else t("Start", "開始")) else t("After hand $it", "第${it}鋪後")
+    GraphCard(t("Net win or loss", "輸贏走勢", "输赢走势"), d, { native(g.rules, it) }, { native(g.rules, it, false) }, t.graphNote(g)) {
+        if (it == 0) (if (g.opening != null) t("Scores before using the app", "使用程式前的分數", "使用本应用前的分数") else t("Start", "開始", "开始")) else t("After hand $it", "第${it}鋪後", "第${it}把后")
     }
 }
 
 fun Tr.graphNote(g: com.mahjongscores.core.Game) =
-    if (g.rules.set == com.mahjongscores.core.RuleSet.RIICHI) this("Points won or lost, before the placement bonus.", "以點數計算，未計順位馬。") else null
+    if (g.rules.set == com.mahjongscores.core.RuleSet.RIICHI) this("Points won or lost, before the placement bonus.", "以點數計算，未計順位馬。", "按点数计算，未计顺位马。") else null

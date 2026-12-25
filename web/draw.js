@@ -39,18 +39,18 @@ function result(first, pageH, next, g, t, parts) {
   const rule = () => box(M, y, W - 2 * M, 2, 0, RULE), fits = h => !pageH || y + h <= pageH - M, turn = () => { x = next(); y = M; }, heading = str => { text(str, M, y + 40, 42, INK, { bold: 1 }); y += 72; };
   box(0, 0, W, 270, 0, '#0b4a3a'); box(M, 56, 116, 150, 20, '#1f8a66'); box(M, 56, 116, 138, 20, '#fbfbf4');
   text(t.ruleTile(r.set), M + 14, 157, 88, '#c5202e', { font: 'Tile' }); text(t.title(g), M + 150, 118, 56, '#fff', { bold: 1, max: W - 2 * M - 150 });
-  text(t.under(g) + t(', ' + g.hands.length + ' hands', '，共' + g.hands.length + '鋪'), M + 150, 178, 36, '#cfe6dc', { max: W - 2 * M - 150 }); y = 310;
+  text(t.under(g) + t(', ' + g.hands.length + ' hands', '，共' + g.hands.length + '鋪', '，共' + g.hands.length + '把'), M + 150, 178, 36, '#cfe6dc', { max: W - 2 * M - 150 }); y = 310;
   c.ranking(net).forEach((p, i) => {
     text(String(i + 1), M, y + 50, 44, SOFT); text(g.players[p], M + 64, y + 50, 48, INK, { bold: 1, max: 470 });
-    if (pointed) text(t(c.points(s.scores[p]) + ' points', c.points(s.scores[p]) + '分'), M + 64, y + 90, 30, SOFT);
+    if (pointed) text(t(c.points(s.scores[p]) + ' points', c.points(s.scores[p]) + '分', c.points(s.scores[p]) + '分'), M + 64, y + 90, 30, SOFT);
     text(c.money(net[p], r.currency, true), W - M, y + 50, 50, tone(net[p]), { bold: 1, right: 1 }); y += pointed ? 112 : 86;
   });
-  y += 14; rule(); y += 34; heading(t('Who pays whom', '誰找數給誰')); const pays = c.settle(net);
-  if (!pays.length) { text(t('Everyone is even', '打和'), M, y + 34, 40, INK); y += 64; }
-  pays.forEach(p => { text(t(g.players[p.from] + ' pays ' + g.players[p.to], g.players[p.from] + ' 付給 ' + g.players[p.to]), M, y + 34, 40, INK, { max: 640 }); text(c.money(p.amount, r.currency), W - M, y + 34, 42, INK, { bold: 1, right: 1 }); y += 64; });
+  y += 14; rule(); y += 34; heading(t('Who pays whom', '誰找數給誰', '谁付给谁')); const pays = c.settle(net);
+  if (!pays.length) { text(t('Everyone is even', '打和', '打平'), M, y + 34, 40, INK); y += 64; }
+  pays.forEach(p => { text(t(g.players[p.from] + ' pays ' + g.players[p.to], g.players[p.from] + ' 付給 ' + g.players[p.to], g.players[p.from] + ' 付给 ' + g.players[p.to]), M, y + 34, 40, INK, { max: 640 }); text(c.money(p.amount, r.currency), W - M, y + 34, 42, INK, { bold: 1, right: 1 }); y += 64; });
   if (parts.graph && g.hands.length) {
     const d = c.trackGame(g, String), space = pageH ? pageH - M - y - 230 : 560, h = space >= 300 ? Math.min(560, space) : 560;
-    if (!fits(h + 230)) turn(); y += 20; rule(); y += 34; heading(t('Net win or loss after each hand', '每鋪後的輸贏'));
+    if (!fits(h + 230)) turn(); y += 20; rule(); y += 34; heading(t('Net win or loss after each hand', '每鋪後的輸贏', '每把后的输赢'));
     x.save(); x.translate(M, y); drawGraph(x, W - 2 * M, h, 2.5, d, { ink: INK, soft: SOFT, grid: RULE, surface: '#fff', dark: false }, v => t.native(r, v, false)); x.restore(); y += h + 16;
     d.names.forEach((n, i) => { const a = M + i * (W - 2 * M) / 4; box(a, y + 6, 22, 22, 11, slotColour(i, false)); text(n, a + 32, y + 28, 28, INK, { max: 196 }); }); y += 46;
     const note = t.graphNote(g); if (note) { text(note, M, y + 26, 28, SOFT); y += 40; }
@@ -64,10 +64,10 @@ function result(first, pageH, next, g, t, parts) {
       text(label, M, y + 28, 26, SOFT, { max: 88, shrink: 1 }); l.forEach((z, i) => text(z, M + 96, y + 28 + i * 34, 28, INK));
       v.forEach((n, p) => text(t.native(r, n, signed), R(p), y + 28, 28, signed ? tone(n) : INK, { bold, right: 1, max: col - 12, shrink: 1 })); y += h;
     };
-    if (!fits(320)) turn(); y += 20; rule(); y += 34; heading(t('Round breakdown', '各鋪詳情')); names(); const signed = r.set !== 'RIICHI', o = g.opening;
-    if (o) row(t.short(Math.floor(o.turn / 4) % 4, o.turn % 4), t('Scores before using the app', '使用程式前的分數'), o.scores, signed);
+    if (!fits(320)) turn(); y += 20; rule(); y += 34; heading(t('Round breakdown', '各鋪詳情', '每把详情')); names(); const signed = r.set !== 'RIICHI', o = g.opening;
+    if (o) row(t.short(Math.floor(o.turn / 4) % 4, o.turn % 4), t('Scores before using the app', '使用程式前的分數', '使用本应用前的分数'), o.scores, signed);
     g.hands.forEach((h, i) => { const q = s.steps[i]; row(t.short(q.wind, q.dealer), t.describe(g, h, q.values), q.deltas); });
-    if (!fits(70)) turn(); rule(); y += 16; row('', signed ? t('Total', '合計') : t('Final points', '最終點數'), s.scores, signed, true);
+    if (!fits(70)) turn(); rule(); y += 16; row('', signed ? t('Total', '合計', '合计') : t('Final points', '最終點數', '最终点数'), s.scores, signed, true);
   }
   return y + M - 20;
 }

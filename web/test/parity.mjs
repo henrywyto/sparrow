@@ -17,14 +17,15 @@ f.games.forEach((x, i) => {
 });
 const games = f.games.map(x => x.game);
 assert.deepEqual(c.stats(games).map(o => ({ name: o.name, n: [o.games, o.hands, o.wins, o.selfDraws, o.dealIns], net: o.net, best: o.best })), f.stats);
-for (const code of ['HKD', 'GBP']) { const t = c.trackGames(games, games, code, () => ''); assert.deepEqual({ names: t.names, lines: t.lines }, f['across' + code]); }
+for (const code of c.CURRENCIES.map(x => x.code)) { const t = c.trackGames(games, games, code, () => ''); assert.deepEqual({ names: t.names, lines: t.lines }, f['across' + code]); }
 assert.deepEqual([5, 10, 25, 50, 100].flatMap(x => [c.hkTable(x, true), c.hkTable(x, false)]), f.tables);
-assert.deepEqual([0, 5, -5, 100, 123450, -98765432, 10].flatMap(x => [c.money(x), c.money(x, 'GBP', true, true), c.points(x, true)]), f.money);
+assert.deepEqual([0, 5, -5, 100, 123450, -98765432, 10].flatMap(x => [c.money(x), c.money(x, 'GBP', true, true), c.money(x, 'JPY'), c.money(x, 'TWD', true, true), c.points(x, true)]), f.money);
 assert.deepEqual([[0, 0], [-8000, 9000], [0, 37], [-123456, 5], [-1, 1]].map(x => c.ticks(...x)), f.ticks);
-for (const s of c.SETS) for (const code of ['HKD', 'GBP']) assert.deepEqual(c.defaultRules(s, code), f.defaults[s + code]);
+for (const s of c.SETS) for (const code of c.CURRENCIES.map(x => x.code)) assert.deepEqual(c.defaultRules(s, code), f.defaults[s + code]);
 const b = c.readBackup(JSON.stringify(f.backup)); assert.deepEqual(JSON.parse(JSON.stringify(b)), f.backup);
 assert.equal(c.merge(c.emptyData(), b).games.length, 6);
 for (const bad of ['', '[]', '{}', '{"games":[{"id":1,"rules":{},"players":["A"]}]}', '{"games":[{"id":"<b>","rules":{},"players":["A","B","C","D"]}]}', '{"games":[{"id":1,"rules":{"set":"HK","limitFaan":99},"players":["A","B","C","D"]}]}']) assert.throws(() => c.readBackup(bad), undefined, bad);
+for (const [tag, l] of Object.entries({ 'zh': 'HANS', 'zh-CN': 'HANS', 'zh-Hans-HK': 'HANS', 'zh-HK': 'HANT', 'zh-TW': 'HANT', 'zh-Hant-CN': 'HANT', 'en-GB': 'EN', 'ja': 'EN' })) assert.equal(c.langOf(tag), l, tag);
 // For the Android tests to read in turn
 fs.writeFileSync(new URL('web-backup.json', here), JSON.stringify(c.merge(c.emptyData(), b)));
 console.log(`Same results as Android: ${f.games.length} games, ${hands} hands`);

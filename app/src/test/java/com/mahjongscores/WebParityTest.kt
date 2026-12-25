@@ -17,7 +17,7 @@ class WebParityTest {
     private fun <T> any(vararg x: T) = x[r.nextInt(x.size)]
 
     private fun rules(set: RuleSet): Rules {
-        val code = any("HKD", "GBP")
+        val code = currencies.random(r).code
         val d = Rules.default(set, code)
         return when (set) {
             RuleSet.HK -> d.copy(minFaan = r.nextInt(0, 5), limitFaan = any(8, 10, 13), table = hkTable(any(5L, 25L, 50L, 100L), r.nextBoolean()), splitThree = r.nextBoolean(), roundTo = any(1L, 10L, 50L, 100L), stayOnDraw = r.nextBoolean())
@@ -69,7 +69,7 @@ class WebParityTest {
     @Test fun writeForTheWebApp() {
         val patterns = buildJsonObject {
             RuleSet.entries.forEach { s -> put(s.name, JsonArray(patternsFor(s).map { p -> buildJsonObject {
-                put("zh", p.zh); put("en", p.en); put("value", p.value); if (p.max > 1) put("max", p.max)
+                put("zh", p.zh); put("cn", p.cn); put("en", p.en); put("value", p.value); if (p.max > 1) put("max", p.max)
                 if (p.open != p.value) put("open", p.open); if (p.whenWon != When.ANY) put("when", p.whenWon.name); if (p.yakuman) put("yakuman", true)
                 if (p.excludes.isNotEmpty()) put("ex", JsonArray(p.excludes.map { JsonPrimitive(it) }))
             } })) }
@@ -100,12 +100,12 @@ class WebParityTest {
                 put("name", x.name); put("n", num(listOf(x.games, x.hands, x.wins, x.selfDraws, x.dealIns).map { it.toLong() }))
                 put("net", buildJsonObject { x.net.forEach { (k, v) -> put(k, v) } }); put("best", buildJsonObject { x.best.forEach { (k, v) -> put(k.name, v) } })
             } }))
-            for (c in listOf("HKD", "GBP")) trackGames(games, games, c) { "" }!!.let { x -> put("across$c", buildJsonObject { put("names", JsonArray(x.names.map(::JsonPrimitive))); put("lines", JsonArray(x.lines.map(::num))) }) }
+            for (c in currencies.map { it.code }) trackGames(games, games, c) { "" }!!.let { x -> put("across$c", buildJsonObject { put("names", JsonArray(x.names.map(::JsonPrimitive))); put("lines", JsonArray(x.lines.map(::num))) }) }
             put("tables", JsonArray(listOf(5L, 10, 25, 50, 100).flatMap { listOf(num(hkTable(it, true)), num(hkTable(it, false))) }))
-            put("money", JsonArray(listOf(0L, 5, -5, 100, 123450, -98765432, 10).flatMap { listOf(money(it), money(it, "GBP", true, true), points(it, true)) }.map(::JsonPrimitive)))
+            put("money", JsonArray(listOf(0L, 5, -5, 100, 123450, -98765432, 10).flatMap { listOf(money(it), money(it, "GBP", true, true), money(it, "JPY"), money(it, "TWD", true, true), points(it, true)) }.map(::JsonPrimitive)))
             put("ticks", JsonArray(listOf(0L to 0L, -8000L to 9000L, 0L to 37L, -123456L to 5L, -1L to 1L).map { num(ticks(it.first, it.second)) }))
-            put("defaults", buildJsonObject { RuleSet.entries.forEach { s -> for (c in listOf("HKD", "GBP")) put(s.name + c, saved.encodeToJsonElement(Rules.serializer(), Rules.default(s, c))) } })
-            put("backup", saved.encodeToJsonElement(AppData.serializer(), AppData(games.take(6), Look.GLASS, true, "GBP", mapOf(RuleSet.HK to Rules()))))
+            put("defaults", buildJsonObject { RuleSet.entries.forEach { s -> for (c in currencies.map { it.code }) put(s.name + c, saved.encodeToJsonElement(Rules.serializer(), Rules.default(s, c))) } })
+            put("backup", saved.encodeToJsonElement(AppData.serializer(), AppData(games.take(6), Look.GLASS, true, true, "CNY", mapOf(RuleSet.HK to Rules()))))
         }
         File(System.getProperty("fixtures")!!).apply { parentFile!!.mkdirs() }.writeText(out.toString())
     }

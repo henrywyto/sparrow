@@ -77,16 +77,13 @@ data class Rules(
     }
 }
 
-/** 雞糊 stakes offered for Hong Kong rules, in cents or pence. */
-fun hkStakes(currency: String) = if (currency == "GBP") listOf(5L, 10L, 25L) else listOf(25L, 50L, 100L)
-fun roundings(currency: String) = if (currency == "GBP") listOf(1L, 10L, 50L, 100L) else listOf(10L, 50L, 100L)
+fun hkStakes(currency: String) = currency(currency).stakes
+fun roundings(currency: String) = currency(currency).roundings
 
 /** Switches currency and starts from sensible stakes for it; every other option is kept. */
-fun Rules.withStakesFor(code: String): Rules {
-    if (code == "GBP") return copy(currency = code, table = hkTable(5, true), roundTo = 1, twBase = 300, twTai = 100,
-        rate = if (set == RuleSet.MCR) 10 else 50)
-    val d = Rules.default(set)
-    return copy(currency = code, table = d.table, roundTo = d.roundTo, twBase = d.twBase, twTai = d.twTai, rate = d.rate)
+fun Rules.withStakesFor(code: String): Rules = currency(code).let {
+    copy(currency = code, table = hkTable(it.stake, true), roundTo = it.roundTo, twBase = it.twBase, twTai = it.twTai,
+        rate = if (set == RuleSet.MCR) it.perPoint else it.perThousand)
 }
 
 /** Switches only the currency sign, keeping every amount as it is. */
@@ -151,25 +148,61 @@ data class Game(
 fun localDay(time: Long): String =
     java.time.Instant.ofEpochMilli(time).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
 
+/** English, Traditional Chinese, Simplified Chinese. */
+enum class Lang { EN, HANT, HANS }
+
+/** Hong Kong, Macau and Taiwan read Traditional Chinese unless the script says otherwise. */
+fun langOf(l: java.util.Locale) = when {
+    l.language != "zh" -> Lang.EN
+    l.script == "Hant" || l.script.isEmpty() && l.country in listOf("HK", "MO", "TW") -> Lang.HANT
+    else -> Lang.HANS
+}
+
 @Serializable enum class Look { LIGHT, DARK, GLASS }
 
 @Serializable
 data class AppData(
     val games: List<Game> = emptyList(),
     val look: Look? = null,
+    /** Null follows the phone's language. */
     val chinese: Boolean? = null,
+    /** Which Chinese, when [chinese] is true. Kept apart so that older versions can still read the file. */
+    val simplified: Boolean = false,
     /** Offered first for new games. */
     val currency: String = "HKD",
     /** Last rules used for each rule set, offered again for the next game. */
     val lastRules: Map<RuleSet, Rules> = emptyMap(),
+) {
+    /** The chosen language, or null to follow the phone. */
+    val lang: Lang? get() = chinese?.let { if (!it) Lang.EN else if (simplified) Lang.HANS else Lang.HANT }
+}
+
+/**
+ * To add a currency: a line in [currencies], and its name in Words.kt. All amounts are in hundredths, even for
+ * currencies that only use whole units. The last letter of [symbol] is used alone where space is short.
+ */
+class Currency(
+    val code: String, val symbol: String,
+    /** Hong Kong rules: the 雞糊 stakes offered, and the one to start with. */
+    val stakes: List<Long>, val stake: Long,
+    val roundings: List<Long>, val roundTo: Long,
+    val twBase: Long, val twTai: Long,
+    /** Riichi: worth of 1,000 points. */
+    val perThousand: Long,
+    /** Chinese Official: worth of 1 point. */
+    val perPoint: Long,
 )
 
-/** To add a currency: a line here, plus its stakes in hkStakes, roundings and withStakesFor. */
-data class Currency(val code: String, val symbol: String)
+val currencies = listOf(
+    Currency("HKD", "HK$", listOf(25, 50, 100), 50, listOf(10, 50, 100), 10, 3000, 1000, 500, 100),
+    Currency("CNY", "CN¥", listOf(25, 50, 100), 50, listOf(10, 50, 100), 10, 3000, 1000, 500, 100),
+    Currency("TWD", "NT$", listOf(100, 200, 500), 200, listOf(100, 500, 1000), 100, 10000, 2000, 2000, 500),
+    Currency("JPY", "JP¥", listOf(500, 1000, 2000), 1000, listOf(100, 1000, 5000, 10000), 1000, 60000, 20000, 10000, 2000),
+    Currency("GBP", "£", listOf(5, 10, 25), 5, listOf(1, 10, 50, 100), 1, 300, 100, 50, 10),
+)
 
-val currencies = listOf(Currency("HKD", "HK$"), Currency("GBP", "£"))
-
-fun symbol(code: String) = (currencies.firstOrNull { it.code == code } ?: currencies[0]).symbol
+fun currency(code: String) = currencies.firstOrNull { it.code == code } ?: currencies[0]
+fun symbol(code: String) = currency(code).symbol
 
 fun money(cents: Long, code: String = "HKD", sign: Boolean = false, short: Boolean = false): String {
     val abs = kotlin.math.abs(cents)

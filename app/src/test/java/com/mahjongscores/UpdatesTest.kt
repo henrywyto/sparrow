@@ -46,7 +46,7 @@ class UpdatesTest {
 
     @Test fun screens() {
         val m = ui.activity.model
-        ui.runOnUiThread { m.setChinese(false); m.setLook(com.mahjongscores.core.Look.LIGHT) }
+        ui.runOnUiThread { m.setLang(com.mahjongscores.core.Lang.EN); m.setLook(com.mahjongscores.core.Look.LIGHT) }
         show(UpdateState.Found(new), "update-home")
         ui.onNodeWithText("Sparrow 9.0.0 is available").assertExists()
         ui.runOnUiThread { m.tab = 2 }
@@ -58,10 +58,10 @@ class UpdatesTest {
         ui.onNodeWithText("Update automatically").performClick()
         assertTrue(Updates.auto(ui.activity))
         show(UpdateState.InstallFailed(new), "update-failed")
-        ui.runOnUiThread { m.tab = 0; m.setChinese(true); m.setLook(com.mahjongscores.core.Look.GLASS) }
+        ui.runOnUiThread { m.tab = 0; m.setLang(com.mahjongscores.core.Lang.HANT); m.setLook(com.mahjongscores.core.Look.GLASS) }
         show(UpdateState.Installing(new, 40), "update-zh")
         ui.onNodeWithText("正在下載，40%").assertExists()
-        ui.runOnUiThread { m.setChinese(false) }
+        ui.runOnUiThread { m.setLang(com.mahjongscores.core.Lang.EN) }
     }
 
     @Test fun installResults() {

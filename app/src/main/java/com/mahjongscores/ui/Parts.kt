@@ -92,7 +92,7 @@ fun Page(
             item {
                 Row(Modifier.wide().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (onBack != null) IconButton(onBack, Modifier.offset(x = (-12).dp)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back", "返回"))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Back", "返回", "返回"))
                     }
                     Text(
                         title, Modifier.weight(1f).offset(x = if (onBack == null) 0.dp else (-8).dp).semantics { heading() },
@@ -172,9 +172,9 @@ fun Stepper(label: String, value: Int, range: IntRange, step: Int = 1, show: (In
     val t = LocalTr.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(end = 8.dp), fontSize = 16.sp)
-        Round("\u2212", t("Less: ", "減少：") + label, value - step >= range.first) { onChange(value - step) }
+        Round("\u2212", t("Less: ", "減少：", "减少：") + label, value - step >= range.first) { onChange(value - step) }
         Text(show(value), Modifier.widthIn(min = 52.dp).padding(horizontal = 4.dp), textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, style = figures)
-        Round("+", t("More: ", "增加：") + label, value + step <= range.last) { onChange(value + step) }
+        Round("+", t("More: ", "增加：", "增加：") + label, value + step <= range.last) { onChange(value + step) }
     }
 }
 
@@ -251,6 +251,6 @@ fun Confirm(title: String, body: String, yes: String, onYes: () -> Unit, onNo: (
     AlertDialog(
         onDismissRequest = onNo, title = { Text(title) }, text = { Text(body) },
         confirmButton = { TextButton(onYes) { Text(yes, color = LocalPalette.current.down) } },
-        dismissButton = { TextButton(onNo) { Text(t("Cancel", "取消")) } },
+        dismissButton = { TextButton(onNo) { Text(t("Cancel", "取消", "取消")) } },
     )
 }

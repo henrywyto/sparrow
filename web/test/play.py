@@ -38,13 +38,14 @@ def go(pw, name, size, touch):
     assert scores() == [24810, -9320, -4270, -11220], scores()
     # The browser's Back button moves one screen at a time
     tap('Settle'); expect(p.locator('h1')).to_have_text('Settle up'); p.go_back(); expect(p.locator('h1')).to_have_text('Hong Kong'); p.go_back(); expect(p.locator('h1')).to_have_text('Sparrow')
-    # Every look, both languages
+    # Every look and language
     p.evaluate(SEED); p.reload()
     for look in ['LIGHT', 'DARK', 'GLASS']:
-        for zh in [False, True]:
-            p.evaluate('([l,z])=>{const d=JSON.parse(localStorage.sparrow);d.look=l;d.chinese=z;localStorage.sparrow=JSON.stringify(d)}', [look, zh]); p.reload(); k = f'{"zh" if zh else "en"}-{look.lower()}'
+        for code, zh, cn in [("en", False, False), ("zh", True, False), ("cn", True, True)]:
+            p.evaluate('([l,z,s])=>{const d=JSON.parse(localStorage.sparrow);d.look=l;d.chinese=z;d.simplified=s;localStorage.sparrow=JSON.stringify(d)}', [look, zh, cn]); p.reload(); k = f'{code}-{look.lower()}'
             p.wait_for_timeout(500); shot(k + '-games'); p.locator('.row-card').first.click(); shot(k + '-table'); p.locator('.row-card').nth(2).click(); shot(k + '-record'); p.locator('.back').click(); p.locator('[data-a=settle]').click(); p.wait_for_timeout(200); p.evaluate('scrollTo(0,500)'); shot(k + '-settle')
             p.locator('.back').click(); p.locator('.back').click(); p.locator('.tab').nth(1).click(); shot(k + '-players'); p.locator('.tab').nth(2).click(); shot(k + '-settings')
+            if cn: assert 'undefined' not in p.locator('body').inner_text(); expect(p.locator('h1')).to_have_text('设置')
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'sideways scrolling'
     p.evaluate("()=>{const d=JSON.parse(localStorage.sparrow);d.chinese=false;localStorage.sparrow=JSON.stringify(d)}"); p.reload()
     # Backup, wipe, restore
