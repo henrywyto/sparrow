@@ -1,0 +1,65 @@
+# Tests, builds, signs and publishes the Android app as a GitHub release.
+# Runs when versionName in app/build.gradle.kts changes on main, or by hand from the Actions tab.
+# Raise versionCode too, and put what's new in RELEASE_NOTES.md.
+# Secrets (Settings > Secrets and variables > Actions): KEYSTORE_BASE64, KEYSTORE_PASSWORD
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [app/build.gradle.kts]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # The certificate installed apps trust. An APK signed with any other key could never update them.
+      CERTIFICATE: e7b7cf0c2db30e3e80b3fc6e921007a1dea72080878e503e744c148cf01d5322
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this version already released?
+        run: |
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' | grep -qxF "v$VERSION"; then
+            echo "::notice::v$VERSION is already released, so there is nothing to do."
+          else
+            echo "NEW=1" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-java@v4
+        if: env.NEW == '1'
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Test
+        if: env.NEW == '1'
+        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Build and sign
+        if: env.NEW == '1'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets first."; exit 1
+          fi
+          trap 'rm -f release.jks keystore.properties' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > release.jks
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=sparrow\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "Sparrow-$VERSION.apk"
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$SIGNER" verify --print-certs "Sparrow-$VERSION.apk" | grep -q "SHA-256 digest: $CERTIFICATE" || { echo "::error::Signed with the wrong key."; exit 1; }
+      - name: Publish
+        if: env.NEW == '1'
+        run: gh release create "v$VERSION" "Sparrow-$VERSION.apk" --target "$GITHUB_SHA" --title "Sparrow $VERSION" --notes-file RELEASE_NOTES.md --latest

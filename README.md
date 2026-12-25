@@ -52,6 +52,12 @@ keyAlias=...
 keyPassword=...
 ```
 
+### Releasing
+
+Raise `versionCode` and `versionName` in `app/build.gradle.kts`, describe the changes in `RELEASE_NOTES.md`, and push to `main`.
+GitHub then tests, builds, signs and publishes the release (`.github/workflows/release.yml`). It needs two repository secrets:
+`KEYSTORE_BASE64` (the keystore file as base64) and `KEYSTORE_PASSWORD`.
+
 ## The web app
 
 `web/` is plain HTML, CSS and JavaScript with no build step. To try it: `python3 -m http.server -d web`, then open `localhost:8000`.
