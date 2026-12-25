@@ -1,0 +1,160 @@
+package com.mahjongscores.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mahjongscores.*
+import com.mahjongscores.core.*
+
+@Composable
+fun HomeScreen(m: AppModel, look: Look) {
+    val t = LocalTr.current
+    val titles = listOf(t("Games", "牌局"), t("Players", "戰績"), t("Settings", "設定"))
+    var filter by remember { mutableStateOf<RuleSet?>(null) }
+    val table = remember(m.data.games, filter) { stats(m.data.games.filter { filter == null || it.rules.set == filter }) }
+
+    Page(
+        title = if (m.tab == 0) t("Sparrow", "麻雀計分") else titles[m.tab],
+        bar = {
+            if (m.tab == 0 && m.data.games.isNotEmpty()) {
+                Big(t("New game", "開新局")) { m.newGame() }
+                Spacer(Modifier.height(8.dp))
+            }
+            Row(Modifier.fillMaxWidth()) {
+                val icons = listOf(Icons.AutoMirrored.Filled.List, Icons.Filled.Person, Icons.Filled.Settings)
+                val p = LocalPalette.current
+                titles.forEachIndexed { i, s ->
+                    val on = i == m.tab
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).then(if (on) Modifier.background(p.field) else Modifier)
+                            .selectable(on, role = Role.Tab) { m.tab = i }.padding(vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(icons[i], null, tint = if (on) p.accent else p.soft)
+                        Text(s, fontSize = 13.sp, color = if (on) p.accent else p.soft, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                    }
+                }
+            }
+        },
+    ) {
+        when (m.tab) {
+            0 -> games(m, t)
+            1 -> players(m, t, table, filter) { filter = it }
+            else -> settings(m, t, look)
+        }
+    }
+}
+
+private fun LazyListScope.games(m: AppModel, t: Tr) {
+    if (m.data.games.isEmpty()) item {
+        Card {
+            Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                Tile("東", 52.dp); Tile("中", 52.dp, tileRed); Tile("發", 52.dp, tileGreen); Tile("北", 52.dp)
+            }
+            Text(t("Four players, one table", "四人一枱，計算清楚"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Note(t("Start a game, then tap whoever wins each hand. The app works out who pays what.", "開局後，每鋪誰食糊就按誰，程式會計算每人輸贏。"))
+            Big(t("Start a game", "開局")) { m.newGame() }
+        }
+    }
+    items(m.data.games.sortedWith(compareByDescending<Game> { it.sortDay }.thenByDescending { it.id }), key = { it.id }) { g ->
+        val s = remember(g) { replay(g) }
+        val net = remember(g) { payouts(g.rules, s) }
+        Column(Modifier.wide().panel(lite = true).clickable { m.open(Table(g.id)) }.padding(14.dp), Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Tile(ruleTile(g.rules.set), 32.dp)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(t.title(g), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Note(t.under(g))
+                }
+                Note(if (g.ended) t("Finished", "已完") else t.round(g.rules.set, s.wind, s.dealer))
+            }
+            for (pair in listOf(0 to 1, 2 to 3)) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                for (p in listOf(pair.first, pair.second)) Row(Modifier.weight(1f)) {
+                    Text(g.players[p], Modifier.weight(1f).padding(end = 6.dp), maxLines = 1, fontSize = 15.sp, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Amount(money(net[p], g.rules.currency, true, true), sign(net[p]), 15)
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.players(m: AppModel, t: Tr, table: List<PlayerStats>, filter: RuleSet?, onFilter: (RuleSet?) -> Unit) {
+    if (m.data.games.any { it.hands.isNotEmpty() || it.opening != null }) item {
+        Box(Modifier.wide()) {
+            Pick(listOf<Pair<RuleSet?, String>>(null to t("All rules", "全部")) + RuleSet.entries.map { it to t.rules(it) }, filter, onFilter)
+        }
+    }
+    if (table.isEmpty()) item {
+        Card { Note(t("Record a hand and each player's totals will show here. Players are matched by name.", "記錄一鋪牌後，每位玩家的戰績會在此顯示，並以名稱識別。")) }
+    }
+    val shown = m.data.games.filter { filter == null || it.rules.set == filter }
+    for (code in m.data.games.map { it.rules.currency }.distinct()) {
+        val d = trackGames(m.data.games, shown, code) { g -> if (g == null) "" else t.dayShort(g) } ?: continue
+        item(key = "graph-$code") {
+            val many = m.data.games.flatMap { it.players }.distinct().size > MAX_LINES
+            GraphCard(
+                t("Net win or loss by game", "各場輸贏走勢") + " (" + symbol(code) + ")", d, { money(it, code, true) }, { money(it, code, short = true) },
+                if (many) t("Shows the $MAX_LINES players with the most games.", "顯示場數最多的${MAX_LINES}位玩家。") else null,
+            ) { i -> if (i == 0) t("Start", "開始") else t("After game $i, ${d.labels[i]}", "第${i}場後，${d.labels[i]}") }
+        }
+    }
+    items(table, key = { it.name }) { s ->
+        Column(Modifier.wide().panel(lite = true).padding(16.dp), Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(s.name, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Column(horizontalAlignment = Alignment.End) { s.net.forEach { (code, n) -> Amount(money(n, code, true), sign(n), 19) } }
+            }
+            fun pct(n: Int, of: Int) = if (of == 0) "0%" else "${Math.round(n * 100f / of)}%"
+            Line(t("Games, hands", "場數、鋪數"), "${s.games}, ${s.hands}")
+            Line(t("Hands won", "食糊率"), "${s.wins} (${pct(s.wins, s.hands)})")
+            Line(t("Won by self-draw", "自摸佔食糊"), "${s.selfDraws} (${pct(s.selfDraws, s.wins)})")
+            Line(t("Discarded the winning tile", "出銃率"), "${s.dealIns} (${pct(s.dealIns, s.hands)})")
+            if (s.best.isNotEmpty()) Line(t("Biggest hand", "最大牌"), s.best.entries.sortedBy { it.key }.joinToString("\n") { t.amount(it.key, it.value) })
+        }
+    }
+}
+
+@Composable
+private fun Line(a: String, b: String) = Row {
+    Note(a, Modifier.weight(1f)); Text(b, fontSize = 14.sp, lineHeight = 20.sp, style = figures, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+}
+
+private fun LazyListScope.settings(m: AppModel, t: Tr, look: Look) {
+    item {
+        Card(t("Language", "語言")) {
+            Pick(listOf(false to "English", true to "繁體中文"), t.zh) { m.setChinese(it) }
+        }
+    }
+    item {
+        Card(t("Appearance", "外觀")) {
+            Pick(listOf(Look.LIGHT to t("Light", "淺色"), Look.DARK to t("Dark", "深色"), Look.GLASS to t("Liquid Glass", "液態玻璃")), look) { m.setLook(it) }
+            if (android.os.Build.VERSION.SDK_INT < 33)
+                Note(t("The full glass effect needs Android 13 or later. This phone shows a simpler version.", "完整玻璃效果需要 Android 13 或以上，此手機會顯示簡化版。"))
+        }
+    }
+    item {
+        Card(t("Currency", "貨幣")) {
+            Pick(currencies.map { it.code to t.currency(it.code) }, m.data.currency) { m.setCurrency(it) }
+            Note(t("Used for new games. Games already started keep their own currency.", "用於新牌局，已開始的牌局不受影響。"))
+        }
+    }
+    item { Note(t("Scores are saved on this phone.", "紀錄儲存於此手機。"), Modifier.wide().padding(horizontal = 4.dp)) }
+}

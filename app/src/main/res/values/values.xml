@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Sparrow</string>
+    <color name="icon_bg">#0B4A3A</color>
+    <style name="App" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/icon_bg</item>
+    </style>
+</resources>
