@@ -17,7 +17,8 @@ h2{font-size:16px;line-height:1.35;font-weight:600;margin:0}p{margin:0}.note{col
 .card,.lite{padding:16px;display:flex;flex-direction:column;gap:12px}.row-card{padding:12px 14px;gap:8px;text-align:left;width:100%}
 .lite{background:var(--lite)}
 [data-look=GLASS] :is(.card,.seat){background:rgba(5,38,36,.44);box-shadow:0 5px 18px rgba(0,0,0,.24)}
-[data-look=GLASS][data-gl] :is(.card,.seat){background:none;border-color:transparent}
+/* The browser itself blurs and tints what lies behind a panel, so that keeps up with any scrolling. glass.js only adds the bent edge. The numbers match its shader. */
+[data-look=GLASS][data-gl] :is(.card,.seat){background:rgba(5,38,36,.36);-webkit-backdrop-filter:blur(1.6px) saturate(1.5);backdrop-filter:blur(1.6px) saturate(1.5);border-color:transparent}
 .gl{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);z-index:-1;border-radius:inherit;pointer-events:none}
 [data-look=GLASS][data-gl] :is(.card,.seat,.bar)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.2px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.28) 35%,rgba(255,255,255,.2) 60%,rgba(255,255,255,.62));-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(640px,calc(100vw - 24px));z-index:5;border-radius:26px;padding:10px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
