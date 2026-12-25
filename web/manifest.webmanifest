@@ -1,0 +1,10 @@
+{
+  "name": "Sparrow 麻雀計分", "short_name": "Sparrow", "id": "./", "start_url": "./", "scope": "./",
+  "description": "A mahjong score keeper. Works offline.",
+  "display": "standalone", "background_color": "#0B4A3A", "theme_color": "#0B4A3A", "categories": ["games", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

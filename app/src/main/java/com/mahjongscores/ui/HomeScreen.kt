@@ -1,5 +1,7 @@
 package com.mahjongscores.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -111,7 +113,7 @@ private fun LazyListScope.players(m: AppModel, t: Tr, table: List<PlayerStats>, 
         item(key = "graph-$code") {
             val many = m.data.games.flatMap { it.players }.distinct().size > MAX_LINES
             GraphCard(
-                t("Net win or loss by game", "各場輸贏走勢") + " (" + symbol(code) + ")", d, { money(it, code, true) }, { money(it, code, short = true) },
+                t("Net win or loss by game", "各場輸贏走勢") + " (" + symbol(code) + ")", d, { money(it, code, true, true) }, { money(it, code, short = true) },
                 if (many) t("Shows the $MAX_LINES players with the most games.", "顯示場數最多的${MAX_LINES}位玩家。") else null,
             ) { i -> if (i == 0) t("Start", "開始") else t("After game $i, ${d.labels[i]}", "第${i}場後，${d.labels[i]}") }
         }
@@ -156,5 +158,31 @@ private fun LazyListScope.settings(m: AppModel, t: Tr, look: Look) {
             Note(t("Used for new games. Games already started keep their own currency.", "用於新牌局，已開始的牌局不受影響。"))
         }
     }
-    item { Note(t("Scores are saved on this phone.", "紀錄儲存於此手機。"), Modifier.wide().padding(horizontal = 4.dp)) }
+    item { BackupCard(m) }
+}
+
+@Composable
+private fun BackupCard(m: AppModel) {
+    val t = LocalTr.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun say(s: String) = android.widget.Toast.makeText(ctx, s, android.widget.Toast.LENGTH_LONG).show()
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) say(
+            if (runCatching { ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(m.backup().encodeToByteArray()) } }.isSuccess) t("Backup saved", "已儲存備份")
+            else t("Couldn't save the file. Try another folder.", "未能儲存檔案，請試其他資料夾。"),
+        )
+    }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) say(
+            runCatching { m.restore(ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }.decodeToString()) }
+                .fold({ if (it == 0) t("Nothing new in this backup", "備份內沒有新牌局") else t("Games added or updated: $it", "已新增或更新${it}場牌局") }, { t("This isn't a Sparrow backup.", "這不是有效的備份檔案。") }),
+        )
+    }
+    Card(t("Backup", "備份")) {
+        Note(t("Scores are saved on this phone only. A backup also moves your games to the Sparrow web app.", "紀錄只儲存於此手機。備份檔案亦可在網頁版使用。"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Quiet(t("Save backup", "儲存備份"), Modifier.weight(1f), m.data.games.isNotEmpty()) { save.launch("sparrow-backup-" + localDay(System.currentTimeMillis()) + ".json") }
+            Quiet(t("Restore", "還原備份"), Modifier.weight(1f)) { open.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }
+        }
+    }
 }

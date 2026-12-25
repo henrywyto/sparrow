@@ -5,7 +5,6 @@ import android.util.AtomicFile
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import com.mahjongscores.core.*
-import kotlinx.serialization.json.Json
 import java.io.File
 
 sealed interface Screen
@@ -43,7 +42,6 @@ class Record(val id: Long, val index: Int?, start: Hand, decided: Boolean) : Scr
 }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val path = File(app.filesDir, "scores.json")
     private val file = AtomicFile(path)
 
@@ -55,7 +53,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val canGoBack get() = stack.size > 1
 
     private fun load(): AppData = try {
-        json.decodeFromString(file.readFully().decodeToString())
+        saved.decodeFromString(file.readFully().decodeToString())
     } catch (_: java.io.FileNotFoundException) {
         AppData()
     } catch (_: Exception) {
@@ -68,7 +66,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         data = new
         val out = file.startWrite()
         try {
-            out.write(json.encodeToString(AppData.serializer(), new).encodeToByteArray())
+            out.write(saved.encodeToString(AppData.serializer(), new).encodeToByteArray())
             file.finishWrite(out)
         } catch (e: java.io.IOException) {
             file.failWrite(out)
@@ -78,6 +76,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun open(s: Screen) { stack += s }
     fun back() { if (canGoBack) stack.removeAt(stack.lastIndex) }
     fun home() { while (canGoBack) back() }
+
+    fun backup(): String = saved.encodeToString(AppData.serializer(), data)
+    /** How many games were added or updated. Throws if [text] isn't a Sparrow backup. */
+    fun restore(text: String): Int {
+        val merged = data.merge(readBackup(text))
+        val changed = merged.games.count { it !in data.games }
+        save(merged)
+        return changed
+    }
 
     fun setLook(l: Look) = save(data.copy(look = l))
     fun setCurrency(code: String) = save(data.copy(currency = code))

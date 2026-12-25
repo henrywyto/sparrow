@@ -14,8 +14,8 @@ android {
         applicationId = "com.mahjongscores"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.0"
+        versionCode = 6
+        versionName = "1.1.0"
     }
     // The release key is private and not in the repository. See "Signing" in the README.
     val key = Properties().apply { rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
@@ -43,6 +43,8 @@ android {
             it.maxHeapSize = "2g"
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            it.systemProperty("fixtures", rootProject.file("web/test/fixtures.json").path)
+            it.systemProperty("patterns", rootProject.file("web/patterns.js").path)
             it.systemProperty("shots", rootProject.file("build/shots").path)
         }
     }

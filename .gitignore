@@ -7,3 +7,5 @@ build/
 .kotlin/
 .idea/
 *.iml
+web/test/fixtures.json
+web/test/web-backup.json

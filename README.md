@@ -1,6 +1,9 @@
 # Sparrow 麻雀計分
 
-A mahjong score keeper for Android 8.0 and later. It works offline and asks for no permissions.
+A mahjong score keeper that works offline, with no account and no tracking.
+
+- **iPhone, iPad, Mac, Windows and Linux:** open **[henrywyto.github.io/sparrow](https://henrywyto.github.io/sparrow/)** and install it from the browser
+- **Android 8.0 or later:** the Android app from [Releases](https://github.com/henrywyto/sparrow/releases), or the web app
 
 ![Sparrow in light, dark and Liquid Glass](docs/screenshots.png)
 
@@ -14,11 +17,15 @@ A mahjong score keeper for Android 8.0 and later. It works offline and asks for 
 
 Sparrow only keeps score. It doesn't handle payments.
 
-## Install
+## Install the web app
 
-Download the APK from [Releases](https://github.com/henrywyto/sparrow/releases) and open it on your phone.
+- **iPhone and iPad:** in Safari, tap Share, then **Add to Home Screen**. Do this before your first game, because the Home Screen app keeps its own scores.
+- **Mac:** in Safari, choose File, then **Add to Dock**.
+- **Windows and Linux:** in Chrome or Edge, use the install button in the address bar.
 
-## Build
+Scores stay in that browser or phone. **Settings > Backup** saves them to a file, which the web and Android apps can both restore.
+
+## Build the Android app
 
 Open the folder in Android Studio, or run `./gradlew assembleRelease` with the Android SDK installed.
 Tests need Java 21: `./gradlew testDebugUnitTest`. Screenshots go to `build/shots`.
@@ -28,7 +35,7 @@ Tests need Java 21: `./gradlew testDebugUnitTest`. Screenshots go to `build/shot
 - `EngineTest` checks the scoring; `AppTest` plays through the app
 
 To add a currency, extend `currencies`, `hkStakes`, `roundings` and `withStakesFor` in `core/Models.kt`,
-and its name in `ui/Words.kt`.
+and its name in `ui/Words.kt`, then do the same in `web/core.js` and `web/app.js`.
 
 ### Signing
 
@@ -42,10 +49,22 @@ keyAlias=...
 keyPassword=...
 ```
 
+## The web app
+
+`web/` is plain HTML, CSS and JavaScript with no build step. To try it: `python3 -m http.server -d web`, then open `localhost:8000`.
+
+`core.js` is a port of the Android app's `core/`, so change both together. To check they agree:
+
+1. `./gradlew testDebugUnitTest` writes the hand patterns (`web/patterns.js`) and 320 random games with their results
+2. `node web/test/parity.mjs` checks that the web app gets the same results
+3. `python3 web/test/play.py` plays through the web app in Safari's engine and Chrome
+
+`web/publish.sh` puts the web app on the `gh-pages` branch, which GitHub Pages serves.
+
 ## Third-party work
 
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) by Kyant, Apache License 2.0
 - Jetpack Compose, AndroidX and Kotlin libraries, Apache License 2.0
 - Tile characters: a small subset of [LXGW WenKai TC](https://github.com/lxgw/LxgwWenkaiTC), SIL Open Font License 1.1
 
-The licence texts are in `app/src/main/assets/licences`.
+The licence texts are in `app/src/main/assets/licences` and `web/licences`.
